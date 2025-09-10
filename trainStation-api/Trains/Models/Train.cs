@@ -1,9 +1,9 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using trainStation_api.Locations;
-using trainStation_api.Tickets;
+using trainStation_api.Locations.Models;
+using trainStation_api.Tickets.Models;
 
-namespace trainStation_api.Trains
+namespace trainStation_api.Trains.Models
 {
     [Table("trains")]
     public class Train
@@ -32,7 +32,7 @@ namespace trainStation_api.Trains
 
         [Required]
         [Column("arrivalLocationId")]
-        public int ArrivalLocationId {  get; set; }
+        public int ArrivalLocationId { get; set; }
         public Location ArrivalLocation { get; set; }
 
         [Required]

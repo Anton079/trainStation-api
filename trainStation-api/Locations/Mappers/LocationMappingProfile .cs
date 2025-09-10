@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using trainStation_api.Locations.Dtos;
+using trainStation_api.Locations.Models;
 
 namespace trainStation_api.Locations.Mappers
 {

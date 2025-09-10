@@ -1,8 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using trainStation_api.Tickets;
+using trainStation_api.Tickets.Models;
 
-namespace trainStation_api.Users
+namespace trainStation_api.Users.Models
 {
     [Table("users")]
     public class User
@@ -26,15 +26,19 @@ namespace trainStation_api.Users
 
         [Required]
         [Column("phone")]
-        public int Phone {  get; set; }
+        public string Phone { get; set; }
 
         [Required]
         [Column("createdAt")]
         public DateTime CreatedAt { get; set; }
 
         [Required]
-        [Column("updateedAt")]
-        public DateTime UpdateedAt { get; set; }
+        [Column("updatedAt")]
+        public DateTime UpdatedAt { get; set; }
+
+        [Required]
+        [Column("isActive")]
+        public bool IsActive { get; set; } = true;
 
         public List<Ticket> Tickets { get; set; } = new();
     }

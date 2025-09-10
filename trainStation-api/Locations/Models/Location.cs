@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace trainStation_api.Locations
+namespace trainStation_api.Locations.Models
 {
     [Table("locations")]
     public class Location

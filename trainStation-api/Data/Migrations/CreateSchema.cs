@@ -14,6 +14,7 @@ namespace trainStation_api.Data.Migrations
                 .WithColumn("email").AsString(255).NotNullable().Unique()
                 .WithColumn("password").AsString(500).NotNullable()
                 .WithColumn("phone").AsString(20).Nullable()
+                .WithColumn("isActive").AsBoolean().NotNullable().WithDefaultValue(true)
                 .WithColumn("createdAt").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime)
                 .WithColumn("updatedAt").AsDateTime().Nullable();
 
@@ -22,11 +23,6 @@ namespace trainStation_api.Data.Migrations
                 .WithColumn("stationName").AsString(255).NotNullable()
                 .WithColumn("city").AsString(100).Nullable()
                 .WithColumn("createdAt").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime);
-
-            Create.Index("IX_Locations_StationCode")
-                .OnTable("locations")
-                .OnColumn("stationCode")
-                .Unique();
 
             Create.Table("trains")
                 .WithColumn("id").AsInt32().PrimaryKey().Identity()
@@ -45,12 +41,12 @@ namespace trainStation_api.Data.Migrations
             Create.ForeignKey("FK_Trains_DepartureLocation")
                 .FromTable("trains").ForeignColumn("departureLocationId")
                 .ToTable("locations").PrimaryColumn("id")
-                .OnDelete(Rule.None);
+                .OnDelete(Rule.Cascade);
 
             Create.ForeignKey("FK_Trains_ArrivalLocation")
                 .FromTable("trains").ForeignColumn("arrivalLocationId")
                 .ToTable("locations").PrimaryColumn("id")
-                .OnDelete(Rule.None);
+                .OnDelete(Rule.Cascade);
 
             Create.Index("IX_Trains_DepartureLocation")
                 .OnTable("trains")
@@ -79,12 +75,12 @@ namespace trainStation_api.Data.Migrations
             Create.ForeignKey("FK_Tickets_User")
                 .FromTable("tickets").ForeignColumn("userId")
                 .ToTable("users").PrimaryColumn("id")
-                .OnDelete(Rule.None);
+                .OnDelete(Rule.Cascade);
 
             Create.ForeignKey("FK_Tickets_Train")
                 .FromTable("tickets").ForeignColumn("trainId")
                 .ToTable("trains").PrimaryColumn("id")
-                .OnDelete(Rule.None);
+                .OnDelete(Rule.Cascade);
 
             Create.Index("IX_Tickets_UserId")
                 .OnTable("tickets")
@@ -102,7 +98,6 @@ namespace trainStation_api.Data.Migrations
             Delete.Index("IX_Trains_DepartureTime").OnTable("trains");
             Delete.Index("IX_Trains_ArrivalLocation").OnTable("trains");
             Delete.Index("IX_Trains_DepartureLocation").OnTable("trains");
-            Delete.Index("IX_Locations_StationCode").OnTable("locations");
 
             Delete.ForeignKey("FK_Tickets_Train").OnTable("tickets");
             Delete.ForeignKey("FK_Tickets_User").OnTable("tickets");

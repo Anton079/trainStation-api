@@ -1,6 +1,8 @@
 using FluentMigrator.Runner;
 using Microsoft.EntityFrameworkCore;
 using trainStation_api.Data;
+using trainStation_api.Users.Repository;
+using trainStation_api.Users.Service;
 
 public class Program
 {
@@ -26,7 +28,9 @@ public class Program
         options.UseMySql(builder.Configuration.GetConnectionString("Default")!,
         new MySqlServerVersion(new Version(8, 0, 21))));
 
-        //builder.Services.AddScoped<ILibraryRepo, LibraryRepo>();
+        builder.Services.AddScoped<IUserRepo, UserRepo>();
+        builder.Services.AddScoped<ICommandServiceUser, CommandServiceUser>();
+        builder.Services.AddScoped<IQueryServiceUser, QueryServiceUser>();
 
         builder.Services.AddFluentMigratorCore()
             .ConfigureRunner(rb => rb.AddMySql5()

@@ -1,0 +1,1594 @@
+openapi: 3.0.3
+info:
+  title: Train Ticket Management System API
+  description: |
+    API pentru sistemul de management al biletelor de tren.
+    Suportă operații CRUD pentru trenuri, locații, rute, bilete și utilizatori.
+    Autentificare prin JWT token.
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@traintickets.ro
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.traintickets.ro/v1
+    description: Production server
+  - url: https://staging-api.traintickets.ro/v1
+    description: Staging server
+  - url: http://localhost:5000/api/v1
+    description: Development server
+
+tags:
+  - name: Authentication
+    description: Autentificare și înregistrare utilizatori
+  - name: Users
+    description: Management utilizatori
+  - name: Trains
+    description: Operații pentru trenuri
+  - name: Locations
+    description: Management stații/locații
+  - name: Routes
+    description: Rute și programări trenuri
+  - name: Tickets
+    description: Rezervări și bilete
+  - name: Payments
+    description: Procesare plăți
+  - name: Reports
+    description: Rapoarte și statistici
+
+security:
+  - bearerAuth: []
+
+paths:
+  # Authentication Endpoints
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Înregistrare utilizator nou
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Utilizator înregistrat cu succes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Utilizatorul există deja
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Autentificare utilizator
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autentificare reușită
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Reîmprospătare token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Token reîmprospătat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+
+  # User Endpoints
+  /users:
+    get:
+      tags:
+        - Users
+      summary: Listare utilizatori
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [Admin, Employee, Customer]
+      responses:
+        '200':
+          description: Lista utilizatorilor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Detalii utilizator
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Detalii utilizator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Users
+      summary: Actualizare utilizator
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Utilizator actualizat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    delete:
+      tags:
+        - Users
+      summary: Ștergere utilizator
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Utilizator șters
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/profile:
+    get:
+      tags:
+        - Users
+      summary: Profil utilizator curent
+      responses:
+        '200':
+          description: Profil utilizator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  # Train Endpoints
+  /trains:
+    get:
+      tags:
+        - Trains
+      summary: Listare trenuri
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - name: trainType
+          in: query
+          schema:
+            type: string
+            enum: [Personal, Accelerat, Rapid, InterCity, InterRegio]
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Lista trenurilor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainListResponse'
+
+    post:
+      tags:
+        - Trains
+      summary: Adăugare tren nou
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTrainRequest'
+      responses:
+        '201':
+          description: Tren creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Train'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /trains/{id}:
+    get:
+      tags:
+        - Trains
+      summary: Detalii tren
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Detalii tren
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Train'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Trains
+      summary: Actualizare tren
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTrainRequest'
+      responses:
+        '200':
+          description: Tren actualizat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Train'
+
+    delete:
+      tags:
+        - Trains
+      summary: Ștergere tren
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Tren șters
+
+  # Location Endpoints
+  /locations:
+    get:
+      tags:
+        - Locations
+      summary: Listare stații
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Căutare după nume sau cod stație
+      responses:
+        '200':
+          description: Lista stațiilor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationListResponse'
+
+    post:
+      tags:
+        - Locations
+      summary: Adăugare stație nouă
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLocationRequest'
+      responses:
+        '201':
+          description: Stație creată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+
+  /locations/{id}:
+    get:
+      tags:
+        - Locations
+      summary: Detalii stație
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Detalii stație
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+
+    put:
+      tags:
+        - Locations
+      summary: Actualizare stație
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLocationRequest'
+      responses:
+        '200':
+          description: Stație actualizată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+
+    delete:
+      tags:
+        - Locations
+      summary: Ștergere stație
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Stație ștearsă
+
+  # Route Endpoints
+  /routes:
+    get:
+      tags:
+        - Routes
+      summary: Listare rute
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - name: departureLocationId
+          in: query
+          schema:
+            type: integer
+        - name: arrivalLocationId
+          in: query
+          schema:
+            type: integer
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: trainId
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Lista rutelor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteListResponse'
+
+    post:
+      tags:
+        - Routes
+      summary: Adăugare rută nouă
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRouteRequest'
+      responses:
+        '201':
+          description: Rută creată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Route'
+
+  /routes/{id}:
+    get:
+      tags:
+        - Routes
+      summary: Detalii rută
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Detalii rută cu opriri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteDetails'
+
+    put:
+      tags:
+        - Routes
+      summary: Actualizare rută
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRouteRequest'
+      responses:
+        '200':
+          description: Rută actualizată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Route'
+
+    delete:
+      tags:
+        - Routes
+      summary: Ștergere rută
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Rută ștearsă
+
+  /routes/search:
+    get:
+      tags:
+        - Routes
+      summary: Căutare rute între stații
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: ID locație plecare
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: ID locație sosire
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: passengers
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Rute disponibile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteSearchResponse'
+
+  /routes/{id}/stops:
+    get:
+      tags:
+        - Routes
+      summary: Opriri pe rută
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Lista opririlor
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RouteStop'
+
+    post:
+      tags:
+        - Routes
+      summary: Adăugare oprire pe rută
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRouteStopRequest'
+      responses:
+        '201':
+          description: Oprire adăugată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteStop'
+
+  # Ticket Endpoints
+  /tickets:
+    get:
+      tags:
+        - Tickets
+      summary: Listare bilete
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Active, Used, Expired, Cancelled]
+      responses:
+        '200':
+          description: Lista biletelor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListResponse'
+
+    post:
+      tags:
+        - Tickets
+      summary: Rezervare bilet nou
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+      responses:
+        '201':
+          description: Bilet rezervat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /tickets/{id}:
+    get:
+      tags:
+        - Tickets
+      summary: Detalii bilet
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Detalii bilet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetails'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Tickets
+      summary: Anulare bilet
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Bilet anulat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelTicketResponse'
+
+  /tickets/{id}/validate:
+    post:
+      tags:
+        - Tickets
+      summary: Validare bilet (la îmbarcare)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Bilet validat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateTicketResponse'
+        '400':
+          description: Bilet invalid sau expirat
+
+  /tickets/my-tickets:
+    get:
+      tags:
+        - Tickets
+      summary: Biletele mele
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Active, Used, Expired, Cancelled]
+      responses:
+        '200':
+          description: Lista biletelor utilizatorului
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListResponse'
+
+  # Payment Endpoints
+  /payments/process:
+    post:
+      tags:
+        - Payments
+      summary: Procesare plată
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessPaymentRequest'
+      responses:
+        '200':
+          description: Plată procesată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400':
+          description: Plată eșuată
+
+  /payments/{id}:
+    get:
+      tags:
+        - Payments
+      summary: Detalii plată
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Detalii plată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+
+  /payments/{id}/refund:
+    post:
+      tags:
+        - Payments
+      summary: Rambursare plată
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '200':
+          description: Rambursare procesată
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+
+  # Report Endpoints
+  /reports/sales:
+    get:
+      tags:
+        - Reports
+      summary: Raport vânzări
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month]
+      responses:
+        '200':
+          description: Raport vânzări
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesReport'
+
+  /reports/occupancy:
+    get:
+      tags:
+        - Reports
+      summary: Raport ocupare trenuri
+      parameters:
+        - name: trainId
+          in: query
+          schema:
+            type: integer
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Raport ocupare
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OccupancyReport'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID unic
+
+    PageNumber:
+      name: pageNumber
+      in: query
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+      description: Numărul paginii
+
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+      description: Dimensiunea paginii
+
+  responses:
+    BadRequest:
+      description: Cerere invalidă
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Unauthorized:
+      description: Neautorizat
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Resursa nu a fost găsită
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    # Authentication Schemas
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+        - username
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        firstName:
+          type: string
+        lastName:
+          type: string
+        username:
+          type: string
+        phoneNumber:
+          type: string
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+
+    # User Schemas
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phoneNumber:
+          type: string
+        role:
+          type: string
+          enum: [Admin, Employee, Customer]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phoneNumber:
+          type: string
+        isActive:
+          type: boolean
+
+    UserListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        totalCount:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+
+    # Train Schemas
+    Train:
+      type: object
+      properties:
+        id:
+          type: integer
+        trainCode:
+          type: string
+        trainName:
+          type: string
+        trainType:
+          type: string
+        totalSeats:
+          type: integer
+        firstClassSeats:
+          type: integer
+        secondClassSeats:
+          type: integer
+        hasWifi:
+          type: boolean
+        hasRestaurant:
+          type: boolean
+        hasAirConditioning:
+          type: boolean
+        isActive:
+          type: boolean
+
+    CreateTrainRequest:
+      type: object
+      required:
+        - trainCode
+        - trainType
+        - totalSeats
+      properties:
+        trainCode:
+          type: string
+        trainName:
+          type: string
+        trainType:
+          type: string
+          enum: [Personal, Accelerat, Rapid, InterCity, InterRegio]
+        totalSeats:
+          type: integer
+        firstClassSeats:
+          type: integer
+        secondClassSeats:
+          type: integer
+        hasWifi:
+          type: boolean
+        hasRestaurant:
+          type: boolean
+        hasAirConditioning:
+          type: boolean
+
+    UpdateTrainRequest:
+      type: object
+      properties:
+        trainName:
+          type: string
+        totalSeats:
+          type: integer
+        firstClassSeats:
+          type: integer
+        secondClassSeats:
+          type: integer
+        hasWifi:
+          type: boolean
+        hasRestaurant:
+          type: boolean
+        hasAirConditioning:
+          type: boolean
+        isActive:
+          type: boolean
+
+    TrainListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Train'
+        totalCount:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+
+    # Location Schemas
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+        stationName:
+          type: string
+        stationCode:
+          type: string
+        city:
+          type: string
+        county:
+          type: string
+        country:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        isActive:
+          type: boolean
+
+    CreateLocationRequest:
+      type: object
+      required:
+        - stationName
+        - stationCode
+        - city
+      properties:
+        stationName:
+          type: string
+        stationCode:
+          type: string
+        city:
+          type: string
+        county:
+          type: string
+        country:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+
+    UpdateLocationRequest:
+      type: object
+      properties:
+        stationName:
+          type: string
+        city:
+          type: string
+        county:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        isActive:
+          type: boolean
+
+    LocationListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+        totalCount:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+
+    # Route Schemas
+    Route:
+      type: object
+      properties:
+        id:
+          type: integer
+        trainId:
+          type: integer
+        train:
+          $ref: '#/components/schemas/Train'
+        departureLocationId:
+          type: integer
+        departureLocation:
+          $ref: '#/components/schemas/Location'
+        arrivalLocationId:
+          type: integer
+        arrivalLocation:
+          $ref: '#/components/schemas/Location'
+        departureTime:
+          type: string
+          format: date-time
+        arrivalTime:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        distanceKm:
+          type: number
+        basePrice:
+          type: number
+        firstClassPrice:
+          type: number
+        availableSeats:
+          type: integer
+        status:
+          type: string
+          enum: [Scheduled, Delayed, Cancelled, Completed]
+        delayMinutes:
+          type: integer
+
+    RouteDetails:
+      allOf:
+        - $ref: '#/components/schemas/Route'
+        - type: object
+          properties:
+            stops:
+              type: array
+              items:
+                $ref: '#/components/schemas/RouteStop'
+
+    CreateRouteRequest:
+      type: object
+      required:
+        - trainId
+        - departureLocationId
+        - arrivalLocationId
+        - departureTime
+        - arrivalTime
+        - basePrice
+        - availableSeats
+      properties:
+        trainId:
+          type: integer
+        departureLocationId:
+          type: integer
+        arrivalLocationId:
+          type: integer
+        departureTime:
+          type: string
+          format: date-time
+        arrivalTime:
+          type: string
+          format: date-time
+        distanceKm:
+          type: number
+        basePrice:
+          type: number
+        firstClassPrice:
+          type: number
+        availableSeats:
+          type: integer
+
+    UpdateRouteRequest:
+      type: object
+      properties:
+        departureTime:
+          type: string
+          format: date-time
+        arrivalTime:
+          type: string
+          format: date-time
+        basePrice:
+          type: number
+        firstClassPrice:
+          type: number
+        availableSeats:
+          type: integer
+        status:
+          type: string
+          enum: [Scheduled, Delayed, Cancelled, Completed]
+        delayMinutes:
+          type: integer
+
+    RouteListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Route'
+        totalCount:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+
+    RouteSearchResponse:
+      type: object
+      properties:
+        directRoutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Route'
+        connectingRoutes:
+          type: array
+          items:
+            type: object
+            properties:
+              segments:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Route'
+              totalDuration:
+                type: integer
+              totalPrice:
+                type: number
+
+    RouteStop:
+      type: object
+      properties:
+        id:
+          type: integer
+        routeId:
+          type: integer
+        locationId:
+          type: integer
+        location:
+          $ref: '#/components/schemas/Location'
+        stopOrder:
+          type: integer
+        arrivalTime:
+          type: string
+          format: date-time
+        departureTime:
+          type: string
+          format: date-time
+        platform:
+          type: string
+
+    CreateRouteStopRequest:
+      type: object
+      required:
+        - locationId
+        - stopOrder
+      properties:
+        locationId:
+          type: integer
+        stopOrder:
+          type: integer
+        arrivalTime:
+          type: string
+          format: date-time
+        departureTime:
+          type: string
+          format: date-time
+        platform:
+          type: string
+
+    # Ticket Schemas
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticketCode:
+          type: string
+        userId:
+          type: integer
+        routeId:
+          type: integer
+        boardingLocationId:
+          type: integer
+        alightingLocationId:
+          type: integer
+        travelDate:
+          type: string
+          format: date
+        seatNumber:
+          type: string
+        carNumber:
+          type: integer
+        class:
+          type: string
+          enum: [First, Second]
+        passengerType:
+          type: string
+          enum: [Adult, Student, Senior, Child]
+        basePrice:
+          type: number
+        discount:
+          type: number
+        finalPrice:
+          type: number
+        paymentStatus:
+          type: string
+          enum: [Pending, Paid, Refunded, Cancelled]
+        status:
+          type: string
+          enum: [Active, Used, Expired, Cancelled]
+        qrCode:
+          type: string
+        bookingDate:
+          type: string
+          format: date-time
+
+    TicketDetails:
+      allOf:
+        - $ref: '#/components/schemas/Ticket'
+        - type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            route:
+              $ref: '#/components/schemas/Route'
+            boardingLocation:
+              $ref: '#/components/schemas/Location'
+            alightingLocation:
+              $ref: '#/components/schemas/Location'
+
+    CreateTicketRequest:
+      type: object
+      required:
+        - routeId
+        - boardingLocationId
+        - alightingLocationId
+        - travelDate
+        - class
+        - passengerType
+      properties:
+        routeId:
+          type: integer
+        boardingLocationId:
+          type: integer
+        alightingLocationId:
+          type: integer
+        travelDate:
+          type: string
+          format: date
+        seatNumber:
+          type: string
+        carNumber:
+          type: integer
+        class:
+          type: string
+          enum: [First, Second]
+        passengerType:
+          type: string
+          enum: [Adult, Student, Senior, Child]
+        notes:
+          type: string
+
+    TicketListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        totalCount:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+
+    CancelTicketResponse:
+      type: object
+      properties:
+        ticketId:
+          type: integer
+        status:
+          type: string
+        refundAmount:
+          type: number
+        message:
+          type: string
+
+    ValidateTicketResponse:
+      type: object
+      properties:
+        ticketId:
+          type: integer
+        isValid:
+          type: boolean
+        passengerName:
+          type: string
+        seatNumber:
+          type: string
+        message:
+          type: string
+
+    # Payment Schemas
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticketId:
+          type: integer
+        transactionId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        paymentMethod:
+          type: string
+        paymentStatus:
+          type: string
+        paymentDate:
+          type: string
+          format: date-time
+        refundDate:
+          type: string
+          format: date-time
+        refundAmount:
+          type: number
+        refundReason:
+          type: string
+
+    ProcessPaymentRequest:
+      type: object
+      required:
+        - ticketId
+        - amount
+        - paymentMethod
+      properties:
+        ticketId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+          default: RON
+        paymentMethod:
+          type: string
+          enum: [Card, Cash, BankTransfer, PayPal]
+        cardDetails:
+          type: object
+          properties:
+            cardNumber:
+              type: string
+            expiryMonth:
+              type: string
+            expiryYear:
+              type: string
+            cvv:
+              type: string
+            cardholderName:
+              type: string
+
+    PaymentResponse:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        transactionId:
+          type: string
+        status:
+          type: string
+        message:
+          type: string
+        ticketCode:
+          type: string
+
+    RefundRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+        amount:
+          type: number
+          description: Partial refund amount (optional)
+
+    RefundResponse:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        refundTransactionId:
+          type: string
+        refundAmount:
+          type: number
+        status:
+          type: string
+        message:
+          type: string
+
+    # Report Schemas
+    SalesReport:
+      type: object
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        totalRevenue:
+          type: number
+        totalTickets:
+          type: integer
+        averageTicketPrice:
+          type: number
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              revenue:
+                type: number
+              ticketCount:
+                type: integer
+
+    OccupancyReport:
+      type: object
+      properties:
+        trainId:
+          type: integer
+        date:
+          type: string
+          format: date
+        averageOccupancy:
+          type: number
+        routes:
+          type: array
+          items:
+            type: object
+            properties:
+              routeId:
+                type: integer
+              departureTime:
+                type: string
+                format: date-time
+              totalSeats:
+                type: integer
+              occupiedSeats:
+                type: integer
+              occupancyRate:
+                type: number
+
+    # Error Schema
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using trainStation_api.Locations;
-using trainStation_api.Tickets;
-using trainStation_api.Trains;
-using trainStation_api.Users;
+using trainStation_api.Locations.Models;
+using trainStation_api.Tickets.Models;
+using trainStation_api.Trains.Models;
+using trainStation_api.Users.Models;
 
 namespace trainStation_api.Data
 {
